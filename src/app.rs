@@ -67,8 +67,17 @@ pub async fn run() {
         return;
     }
 
+    let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start(
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/analytics.json")),
+        env!("CARGO_PKG_VERSION"),
+        true,
+        option_env!("WEBHATCHERY_ANALYTICS_SOURCE"),
+    )
+    .await;
+
     loop {
         app.tick(get_frame_time() * 1000.0);
+        analytics.update(app.app_screen == AppScreen::Playing);
         next_frame().await;
     }
 }

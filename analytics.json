@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "feast_frenzy",
+  "write_key": "hs-ffe1a0153e67f3adc0cb9b6f8eb46b5cfb10cb052c545785"
+}
