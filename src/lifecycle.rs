@@ -3,7 +3,7 @@
 
 use crate::data::GameData;
 use crate::engine::{kitchen_pass_position, max_customer_count, restaurant_table_position};
-use crate::persistence::{load_game, FoodFrenzySave};
+use crate::persistence::{load_game, validate_kitchen, FoodFrenzySave};
 use crate::state::{
     CookingStation, GameState, GuestState, ProgressionState, Timers, INFINITE_INGREDIENTS,
 };
@@ -43,6 +43,7 @@ pub fn load_saved_game(
         return Err(data.text("message_no_save").to_string());
     };
 
+    validate_kitchen(&saved, data).map_err(|error| format!("Load failed: {error}"))?;
     restore_save(
         saved,
         data,

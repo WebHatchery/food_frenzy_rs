@@ -1,5 +1,6 @@
 //! Cross-platform persistence helpers and versioned save migration.
 
+use crate::data::GameData;
 use crate::state::{GameState, GuestState, ProgressionState, Timers};
 use serde::{Deserialize, Serialize};
 #[cfg(not(target_arch = "wasm32"))]
@@ -59,6 +60,54 @@ pub fn load_game() -> Result<Option<FoodFrenzySave>, String> {
     validate_version(&save)?;
     migrate(&mut save);
     Ok(Some(save))
+}
+
+/// Check kitchen and recipe references before a decoded save replaces a live run.
+/// Missing stations are allowed: initialization adds stations introduced since
+/// the save was written. Unknown or internally inconsistent entries are not.
+pub fn validate_kitchen(save: &FoodFrenzySave, data: &GameData) -> Result<(), String> {
+    let known_station = |color: &str| data.dish_types.iter().any(|dish| dish.color == color);
+    for (key, station) in &save.game_state.cooking_stations {
+        if !known_station(key) || station.color != *key {
+            return Err(format!(
+                "invalid cooking station '{key}' (color '{}')",
+                station.color
+            ));
+        }
+        if !station.remaining_ms.is_finite() || station.remaining_ms < 0.0 {
+            return Err(format!("station '{key}' has an invalid cooking timer"));
+        }
+        if station
+            .dishes
+            .iter()
+            .any(|dish| !dish.age_ms.is_finite() || dish.age_ms < 0.0)
+        {
+            return Err(format!("station '{key}' has an invalid dish age"));
+        }
+    }
+    for (label, color) in [
+        ("selected station", save.selected_station.as_deref()),
+        (
+            "carried station",
+            save.game_state.player.carried_station.as_deref(),
+        ),
+    ] {
+        if let Some(color) = color {
+            if !known_station(color) {
+                return Err(format!("{label} references unknown station '{color}'"));
+            }
+        }
+    }
+    let mut recipes = std::collections::HashSet::new();
+    for recipe in &save.progression_state.recipes {
+        if !data.recipes.iter().any(|known| known.id == recipe.id) {
+            return Err(format!("unknown saved recipe '{}'", recipe.id));
+        }
+        if !recipes.insert(&recipe.id) {
+            return Err(format!("duplicate saved recipe '{}'", recipe.id));
+        }
+    }
+    Ok(())
 }
 
 /// Upgrade an older save in place. Most version gaps are absorbed by serde
