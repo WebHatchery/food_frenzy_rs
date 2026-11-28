@@ -13,9 +13,10 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 - [ ] **P1 — Recover visibly from missing essential assets.** Show a recoverable message when
   essential assets cannot load, with an action to retry after the underlying problem is fixed.
 
-- [ ] **P1 - Finish validating loaded service state.** Kitchen station references, station timers,
-  dish ages, and saved recipe IDs are checked before installation. Validate guests, remaining timers,
-  and progression against loaded data; verify rejected loads preserve the active session and save.
+- [ ] **P1 - Finish validating loaded service state.** Kitchen and guest references, course colors,
+  guest timers and saved recipe IDs are checked before installation. Validate guest numeric fields
+  and table bounds, remaining timers and progression against loaded data; verify rejected loads
+  preserve the active session and save.
 
 - [ ] **P1 — Complete the agent-driven service interaction sequence.** Run Cook -> Carry -> inspect
   -> Serve -> Clear -> VIP -> closing ledger in a local browser build. Include pause, Help,

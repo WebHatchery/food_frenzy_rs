@@ -110,6 +110,64 @@ pub fn validate_kitchen(save: &FoodFrenzySave, data: &GameData) -> Result<(), St
     Ok(())
 }
 
+/// Reject broken guest references and clocks before a save replaces the live service.
+pub fn validate_guests(save: &FoodFrenzySave, data: &GameData) -> Result<(), String> {
+    let mut guests = std::collections::HashMap::new();
+    for guest in &save.guest_state.guests {
+        if guest.id.is_empty() || data.customer_type_by_id(&guest.customer_type).is_none() {
+            return Err(format!("invalid guest '{}' or customer type", guest.id));
+        }
+        if guests.insert(&guest.id, &guest.customer_type).is_some() {
+            return Err(format!("duplicate guest '{}'", guest.id));
+        }
+    }
+    let mut customer_ids = std::collections::HashSet::new();
+    let mut occupied_guests = std::collections::HashSet::new();
+    let mut tables = std::collections::HashSet::new();
+    for customer in &save.game_state.customers {
+        if guests.get(&customer.guest_id) != Some(&&customer.customer_type) {
+            return Err(format!(
+                "customer {} has an invalid guest reference",
+                customer.id
+            ));
+        }
+        if !customer_ids.insert(customer.id)
+            || !occupied_guests.insert(&customer.guest_id)
+            || !tables.insert(customer.table_index)
+        {
+            return Err(format!(
+                "customer {} duplicates a guest, ID, or table",
+                customer.id
+            ));
+        }
+        if customer.order.iter().any(|course| {
+            !data
+                .dish_types
+                .iter()
+                .any(|dish| dish.color == course.color)
+        }) {
+            return Err(format!("customer {} has an unknown course", customer.id));
+        }
+        if !customer.arrived_at_ms.is_finite()
+            || customer.arrived_at_ms < 0.0
+            || [
+                customer.depart_timer_ms,
+                customer.eating_ms,
+                customer.waiting_ms,
+            ]
+            .iter()
+            .any(|timer| !timer.is_finite() || *timer < 0.0)
+            || customer
+                .trait_alert
+                .as_ref()
+                .is_some_and(|alert| !alert.remaining_ms.is_finite() || alert.remaining_ms < 0.0)
+        {
+            return Err(format!("customer {} has an invalid timer", customer.id));
+        }
+    }
+    Ok(())
+}
+
 /// Upgrade an older save in place. Most version gaps are absorbed by serde
 /// defaults and `PlatedDish`'s legacy deserializer; anything that needs an
 /// explicit fixup gets a version arm here.
