@@ -27,11 +27,21 @@ impl AudioBank {
     pub async fn load(asset_pack: Option<AssetPack>) -> Self {
         let mut sounds = SoundManager::new();
         sounds.sfx_volume = 0.8;
-        if let Some(pack) = asset_pack {
-            sounds.add_asset_pack(pack);
-        }
         for (cue, path) in CLIPS {
-            let _ = sounds.load_sound(cue, path).await;
+            if let Some(bytes) = asset_pack.as_ref().and_then(|pack| pack.bytes(path)) {
+                match sounds.load_sound_bytes(cue, bytes).await {
+                    Ok(()) => continue,
+                    Err(error) => macroquad::logging::warn!(
+                        "Sound {:?} at {} in assets.zip: {}; trying loose file",
+                        cue,
+                        path,
+                        error
+                    ),
+                }
+            }
+            if let Err(error) = sounds.load_sound(cue, path).await {
+                macroquad::logging::warn!("Sound {:?} at {} unavailable: {}", cue, path, error);
+            }
         }
         Self {
             sounds,

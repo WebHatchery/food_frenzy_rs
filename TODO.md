@@ -4,9 +4,14 @@ Reviewed 2026-11-16 against the current source and project plans. Agent-only wor
 ordered by priority: P1 fixes/reliability, then P2 improvements. Verification uses
 local builds and agent-driven input; investigation items are not confirmed bugs.
 
-- [ ] **P1 — Surface asset and sound-load diagnostics.** `src/assets.rs` and `src/audio.rs` discard
-  load errors. Preserve pack/texture/cue paths in diagnostics, retain deliberate loose-file or
-  silent fallbacks, and show a recoverable message when an essential asset is unavailable.
+- [ ] **P1 — Verify packed-sound recovery.** Exercise a corrupt packed cue with a valid loose
+  file and confirm the fallback plays; check browser audio and diagnostic output as well.
+
+- [ ] **P1 — Diagnose visual asset-load failures.** Preserve pack and texture paths and errors
+  while retaining deliberate loose-file and visual fallbacks.
+
+- [ ] **P1 — Recover visibly from missing essential assets.** Show a recoverable message when
+  essential assets cannot load, with an action to retry after the underlying problem is fixed.
 
 - [ ] **P1 — Validate loaded service state beyond its version.** `src/persistence.rs::load_game`
   validates the version and migrates but does not perform content-reference validation there. Check
