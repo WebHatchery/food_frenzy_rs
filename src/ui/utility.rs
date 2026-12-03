@@ -43,39 +43,6 @@ fn draw_overlay_frame(title: &str, width: f32, height: f32) -> Rect {
     panel
 }
 
-pub(super) fn draw_pause_overlay(data: &GameData, ui: &mut UiActions) {
-    let panel = draw_overlay_frame(data.text("ui_pause_title"), screen_width(), screen_height());
-    ui.modal_open = true;
-    ui.overlay = OverlayKind::Pause;
-    draw_ui_text(
-        data.text("ui_pause_hint"),
-        panel.x + 24.0,
-        panel.y + 86.0,
-        16.0,
-        MUTED,
-    );
-    let button_w = (panel.w - 48.0).min(360.0);
-    let x = panel.x + (panel.w - button_w) * 0.5;
-    let mut y = panel.y + 116.0;
-    let buttons = [
-        (data.text("ui_resume"), 0),
-        (data.text("ui_help"), 1),
-        (data.text("menu_settings"), 2),
-        (data.text("ui_return_title"), 3),
-    ];
-    for (label, index) in buttons {
-        let rect = Rect::new(x, y, button_w, 48.0);
-        draw_button(rect, label, index == 0, index == 3);
-        match index {
-            0 => ui.pause_resume = Some(rect),
-            1 => ui.pause_help = Some(rect),
-            2 => ui.pause_settings = Some(rect),
-            _ => ui.pause_title = Some(rect),
-        }
-        y += 58.0;
-    }
-}
-
 pub(super) fn draw_help_overlay(data: &GameData, ui: &mut UiActions) {
     let panel = draw_overlay_frame(data.text("ui_help_title"), screen_width(), screen_height());
     ui.modal_open = true;

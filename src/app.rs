@@ -7,7 +7,7 @@ use crate::assets::{
 use crate::audio::AudioBank;
 use crate::commands::{
     apply_ui_command, clear_empty_selection, handle_keyboard_shortcuts, read_input_action,
-    read_settings_action, read_title_action, UiCommand, UiCommandContext,
+    read_title_action, UiCommandContext,
 };
 use crate::data::GameData;
 use crate::lifecycle::{load_saved_game, start_new_game};
@@ -17,9 +17,7 @@ use crate::simulation::update_game_world;
 use crate::state::{
     DayStats, FloaterKind, GameState, GuestState, ProcessingCinematic, ProgressionState, Timers,
 };
-use crate::ui::{
-    draw_and_collect_hitboxes, draw_settings_screen, draw_title_screen, SettingsAction, TitleAction,
-};
+use crate::ui::{draw_and_collect_hitboxes, draw_title_screen, TitleAction};
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
 use std::collections::HashMap;
@@ -29,7 +27,6 @@ const SAVE_INTERVAL_MS: f32 = 5_000.0;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum AppScreen {
     Title,
-    Settings,
     Playing,
 }
 
@@ -46,8 +43,7 @@ struct App {
     selected_station: Option<String>,
     app_screen: AppScreen,
     title_message: String,
-    fullscreen_enabled: bool,
-    settings_return_to_playing: bool,
+    settings: macroquad_toolkit::settings::GameSettings,
 }
 
 pub async fn run() {
@@ -60,7 +56,10 @@ pub async fn run() {
         for config in configs {
             app.begin_capture_scene(&config.scene);
             capture::run_capture_once(&config, |dt_ms| {
-                app.tick(dt_ms);
+                if macroquad_toolkit::menu::begin_frame() {
+                    app.tick(dt_ms);
+                    macroquad_toolkit::menu::end_frame();
+                }
             })
             .await;
         }
@@ -76,8 +75,15 @@ pub async fn run() {
     .await;
 
     loop {
-        app.tick(get_frame_time() * 1000.0);
-        analytics.update(app.app_screen == AppScreen::Playing);
+        if macroquad_toolkit::menu::begin_frame() {
+            app.tick(get_frame_time() * 1000.0);
+            macroquad_toolkit::menu::end_frame();
+        }
+        while let Some(event) = macroquad_toolkit::menu::take_event() {
+            app.handle_menu(event);
+        }
+        analytics
+            .update(app.app_screen == AppScreen::Playing && !macroquad_toolkit::menu::is_open());
         next_frame().await;
     }
 }
@@ -90,7 +96,26 @@ impl App {
         let interior_sheet = load_interior_sheet(asset_pack.as_ref()).await;
         let title_texture = load_title_texture(asset_pack.as_ref()).await;
         // Audio loads last: the sound manager takes ownership of the pack.
-        let audio = AudioBank::load(asset_pack).await;
+        let mut audio = AudioBank::load(asset_pack).await;
+        let settings = macroquad_toolkit::menu::install(
+            "feast_frenzy",
+            macroquad_toolkit::settings::SettingsFeatures {
+                audio: true,
+                fullscreen: true,
+                ..Default::default()
+            },
+        );
+        audio.apply_settings(&settings);
+        macroquad_toolkit::menu::set_pause_actions(&[
+            macroquad_toolkit::menu::PauseAction {
+                id: "help",
+                label: "Help",
+            },
+            macroquad_toolkit::menu::PauseAction {
+                id: "save",
+                label: "Save Game",
+            },
+        ]);
         let game_state = GameState::new(&data);
         let progression_state = ProgressionState::from_game_data(&data);
 
@@ -107,16 +132,19 @@ impl App {
             selected_station: None,
             app_screen: AppScreen::Title,
             title_message: String::new(),
-            fullscreen_enabled: false,
-            settings_return_to_playing: false,
+            settings,
         }
     }
 
     /// Seed a specific scene for the screenshot harness.
     fn begin_capture_scene(&mut self, scene: &str) {
+        macroquad_toolkit::menu::close();
         match scene {
             "title" => self.app_screen = AppScreen::Title,
-            "settings" => self.app_screen = AppScreen::Settings,
+            "settings" => {
+                self.app_screen = AppScreen::Title;
+                macroquad_toolkit::menu::open_settings();
+            }
             "clientele_board" => {
                 self.start_new_game();
                 self.seed_gameplay_demo();
@@ -163,7 +191,7 @@ impl App {
                 self.start_new_game();
                 self.seed_gameplay_demo();
                 self.game_state.tutorial.skip();
-                self.game_state.show_pause_menu = true;
+                macroquad_toolkit::menu::open();
             }
             "help" => {
                 self.start_new_game();
@@ -301,9 +329,9 @@ impl App {
     }
 
     fn tick(&mut self, dt_ms: f32) {
+        macroquad_toolkit::menu::set_in_game(self.app_screen == AppScreen::Playing);
         match self.app_screen {
             AppScreen::Title => self.tick_title(),
-            AppScreen::Settings => self.tick_settings(),
             AppScreen::Playing => self.tick_playing(dt_ms),
         }
     }
@@ -320,40 +348,8 @@ impl App {
         }
     }
 
-    fn tick_settings(&mut self) {
-        let settings_hits =
-            draw_settings_screen(self.fullscreen_enabled, self.audio.enabled, &self.data);
-        if let Some(action) = read_settings_action(&settings_hits) {
-            match action {
-                SettingsAction::ToggleFullscreen => {
-                    self.fullscreen_enabled = !self.fullscreen_enabled;
-                    set_fullscreen(self.fullscreen_enabled);
-                }
-                SettingsAction::ToggleSound => {
-                    self.audio.enabled = !self.audio.enabled;
-                }
-                SettingsAction::Back => {
-                    self.app_screen = if self.settings_return_to_playing {
-                        AppScreen::Playing
-                    } else {
-                        AppScreen::Title
-                    };
-                    self.settings_return_to_playing = false;
-                }
-            }
-        }
-
-        if is_key_pressed(KeyCode::Escape) {
-            self.app_screen = if self.settings_return_to_playing {
-                AppScreen::Playing
-            } else {
-                AppScreen::Title
-            };
-            self.settings_return_to_playing = false;
-        }
-    }
-
     fn tick_playing(&mut self, dt_ms: f32) {
+        self.close_overlay_on_escape();
         if self.game_state.processing_cinematic.is_some() {
             self.tick_processing_cinematic(dt_ms);
             return;
@@ -368,7 +364,6 @@ impl App {
             || self.game_state.pending_prestige
             || specialization_pending
             || self.game_state.show_management
-            || self.game_state.show_pause_menu
             || self.game_state.show_help
             || self.game_state.show_history;
         if paused {
@@ -396,25 +391,6 @@ impl App {
         );
 
         if let Some(command) = read_input_action(ui_hits) {
-            let open_settings = matches!(command, UiCommand::OpenSettings);
-            let return_to_title = matches!(command, UiCommand::ReturnTitle);
-            if return_to_title {
-                if let Err(error) = save_game(
-                    &self.game_state,
-                    &self.progression_state,
-                    &self.guest_state,
-                    &self.timers,
-                    &self.selected_station,
-                ) {
-                    self.game_state.add_message(
-                        self.data
-                            .text_format("message_missing_save", [("error", error)].as_slice()),
-                    );
-                } else {
-                    self.game_state.show_pause_menu = false;
-                    self.app_screen = AppScreen::Title;
-                }
-            }
             apply_ui_command(
                 command,
                 UiCommandContext::new(
@@ -425,11 +401,6 @@ impl App {
                     &mut self.guest_state,
                 ),
             );
-            if open_settings {
-                self.game_state.show_pause_menu = false;
-                self.settings_return_to_playing = true;
-                self.app_screen = AppScreen::Settings;
-            }
         }
 
         if !paused {
@@ -508,17 +479,71 @@ impl App {
         self.save_if_due(dt_ms);
     }
 
+    /// React to the shared Escape menu.
+    fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => {
+                if self.save_now() {
+                    self.app_screen = AppScreen::Title;
+                }
+            }
+            MenuEvent::SettingsApplied(settings) => {
+                self.audio.apply_settings(&settings);
+                self.settings = settings;
+            }
+            MenuEvent::Action("help") => {
+                self.game_state.show_management = false;
+                self.game_state.show_history = false;
+                self.game_state.show_help = true;
+            }
+            MenuEvent::Action("save") => {
+                self.save_now();
+            }
+            MenuEvent::Action(_) => {}
+        }
+    }
+
+    /// Save immediately, reporting a failure on the message feed.
+    fn save_now(&mut self) -> bool {
+        match save_game(
+            &self.game_state,
+            &self.progression_state,
+            &self.guest_state,
+            &self.timers,
+            &self.selected_station,
+        ) {
+            Ok(()) => true,
+            Err(error) => {
+                self.game_state.add_message(
+                    self.data
+                        .text_format("message_missing_save", [("error", error)].as_slice()),
+                );
+                false
+            }
+        }
+    }
+
+    /// Escape closes whichever reading overlay is up before it reaches the
+    /// shared menu.
+    fn close_overlay_on_escape(&mut self) {
+        let state = &mut self.game_state;
+        if (state.show_management || state.show_help || state.show_history)
+            && macroquad_toolkit::menu::take_escape()
+        {
+            state.show_management = false;
+            state.show_help = false;
+            state.show_history = false;
+            state.selected_recipe_id = None;
+        }
+    }
+
     fn handle_title_action(&mut self, action: TitleAction) {
         match action {
             TitleAction::NewGame => self.start_new_game(),
             TitleAction::LoadGame => self.load_saved_game(),
-            TitleAction::Settings => {
-                self.settings_return_to_playing = false;
-                self.app_screen = AppScreen::Settings;
-            }
-            TitleAction::Exit => {
-                macroquad::miniquad::window::quit();
-            }
+            TitleAction::Settings => macroquad_toolkit::menu::open_settings(),
+            TitleAction::Exit => macroquad_toolkit::menu::quit_game(),
         }
     }
 

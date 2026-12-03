@@ -12,7 +12,7 @@ use super::prestige_modal::draw_prestige_modal;
 use super::specialization::draw_specialization_modal;
 use super::tutorial_panel::draw_tutorial_panel;
 use super::types::UiActions;
-use super::utility::{draw_help_overlay, draw_history_overlay, draw_pause_overlay};
+use super::utility::{draw_help_overlay, draw_history_overlay};
 use crate::data::{EventEffect, GameData};
 use crate::state::{GameState, ProgressionState};
 use macroquad::prelude::*;
@@ -250,15 +250,11 @@ pub fn draw_and_collect_hitboxes(
     draw_event_feed(feed, game, data, &mut ui);
     draw_floaters(floor, game);
     draw_portrait_notice(data);
-    if !game.show_management && !game.show_pause_menu && !game.show_help && !game.show_history {
+    if !game.show_management && !game.show_help && !game.show_history {
         draw_tutorial_panel(floor, game, data, &mut ui);
     }
     if game.show_management {
         draw_management_screen(game, progression, data, &mut ui);
-        return ui;
-    }
-    if game.show_pause_menu {
-        draw_pause_overlay(data, &mut ui);
         return ui;
     }
     if game.show_help {

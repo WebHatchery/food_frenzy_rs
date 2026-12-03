@@ -10,7 +10,6 @@ use macroquad_toolkit::audio::SoundManager;
 
 pub struct AudioBank {
     sounds: SoundManager<SfxCue>,
-    pub enabled: bool,
 }
 
 const CLIPS: [(SfxCue, &str); 7] = [
@@ -43,16 +42,15 @@ impl AudioBank {
                 macroquad::logging::warn!("Sound {:?} at {} unavailable: {}", cue, path, error);
             }
         }
-        Self {
-            sounds,
-            enabled: true,
-        }
+        Self { sounds }
+    }
+
+    /// Apply the shared settings page's volume sliders.
+    pub fn apply_settings(&mut self, settings: &macroquad_toolkit::settings::GameSettings) {
+        self.sounds.apply_settings(settings, true);
     }
 
     pub fn play(&self, cue: SfxCue) {
-        if !self.enabled {
-            return;
-        }
         let multiplier = match cue {
             // The sting is the loudest thing in the mix on purpose.
             SfxCue::LoungeSting => 1.0,

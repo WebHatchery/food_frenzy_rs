@@ -11,7 +11,7 @@ use crate::player::{
     set_player_target, start_station_with_player,
 };
 use crate::state::{GameState, GuestState, ProgressionState};
-use crate::ui::{SettingsAction, SettingsActions, TitleAction, TitleActions, UiActions};
+use crate::ui::{TitleAction, TitleActions, UiActions};
 use macroquad::prelude::*;
 use macroquad_toolkit::input::was_clicked_rect;
 
@@ -34,14 +34,11 @@ pub enum UiCommand {
     StartNextDay,
     OpenManagement,
     CloseManagement,
-    TogglePauseMenu,
-    Resume,
+    OpenMenu,
     OpenHelp,
     CloseHelp,
     OpenHistory,
     CloseHistory,
-    OpenSettings,
-    ReturnTitle,
     SetManagementTab(u8),
     ManagementPrevious,
     ManagementNext,
@@ -86,10 +83,6 @@ pub fn read_title_action(ui_hits: &TitleActions) -> Option<TitleAction> {
     ui_hits.released_action()
 }
 
-pub fn read_settings_action(ui_hits: &SettingsActions) -> Option<SettingsAction> {
-    ui_hits.released_action()
-}
-
 pub fn read_input_action(ui_hits: UiActions) -> Option<UiCommand> {
     // Exactly one visible overlay owns input. This prevents a covered floor
     // action from firing while a player is reading a comparison or menu.
@@ -128,21 +121,6 @@ pub fn read_input_action(ui_hits: UiActions) -> Option<UiCommand> {
             }
             if ui_hits.prestige_button.is_some_and(was_clicked_rect) {
                 return Some(UiCommand::Prestige);
-            }
-            return None;
-        }
-        crate::ui::OverlayKind::Pause => {
-            if ui_hits.pause_resume.is_some_and(was_clicked_rect) {
-                return Some(UiCommand::Resume);
-            }
-            if ui_hits.pause_help.is_some_and(was_clicked_rect) {
-                return Some(UiCommand::OpenHelp);
-            }
-            if ui_hits.pause_settings.is_some_and(was_clicked_rect) {
-                return Some(UiCommand::OpenSettings);
-            }
-            if ui_hits.pause_title.is_some_and(was_clicked_rect) {
-                return Some(UiCommand::ReturnTitle);
             }
             return None;
         }
@@ -198,7 +176,7 @@ pub fn read_input_action(ui_hits: UiActions) -> Option<UiCommand> {
         return Some(UiCommand::OpenManagement);
     }
     if ui_hits.menu_button.is_some_and(was_clicked_rect) {
-        return Some(UiCommand::TogglePauseMenu);
+        return Some(UiCommand::OpenMenu);
     }
     if ui_hits.history_button.is_some_and(was_clicked_rect) {
         return Some(UiCommand::OpenHistory);
@@ -312,7 +290,6 @@ pub fn apply_ui_command(command: UiCommand, mut context: UiCommandContext<'_>) {
         }
         UiCommand::OpenManagement => {
             context.game_state.show_management = true;
-            context.game_state.show_pause_menu = false;
             context.game_state.show_help = false;
             context.game_state.show_history = false;
         }
@@ -320,16 +297,14 @@ pub fn apply_ui_command(command: UiCommand, mut context: UiCommandContext<'_>) {
             context.game_state.show_management = false;
             context.game_state.selected_recipe_id = None;
         }
-        UiCommand::TogglePauseMenu => {
-            context.game_state.show_pause_menu = true;
+        UiCommand::OpenMenu => {
             context.game_state.show_help = false;
             context.game_state.show_history = false;
-        }
-        UiCommand::Resume => {
-            context.game_state.show_pause_menu = false;
+            macroquad_toolkit::menu::open();
         }
         UiCommand::OpenHelp => {
-            context.game_state.show_pause_menu = false;
+            context.game_state.show_management = false;
+            context.game_state.show_history = false;
             context.game_state.show_help = true;
         }
         UiCommand::CloseHelp => {
@@ -340,9 +315,6 @@ pub fn apply_ui_command(command: UiCommand, mut context: UiCommandContext<'_>) {
         }
         UiCommand::CloseHistory => {
             context.game_state.show_history = false;
-        }
-        UiCommand::OpenSettings | UiCommand::ReturnTitle => {
-            context.game_state.show_pause_menu = false;
         }
         UiCommand::SetManagementTab(tab) => {
             context.game_state.management_tab = tab.min(3);

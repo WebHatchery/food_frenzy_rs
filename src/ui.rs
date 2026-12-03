@@ -21,7 +21,5 @@ mod types;
 mod utility;
 
 pub use layout::draw_and_collect_hitboxes;
-pub use menu::{draw_settings_screen, draw_title_screen};
-pub use types::{
-    OverlayKind, SettingsAction, SettingsActions, TitleAction, TitleActions, UiActions,
-};
+pub use menu::draw_title_screen;
+pub use types::{OverlayKind, TitleAction, TitleActions, UiActions};

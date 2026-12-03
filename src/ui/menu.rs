@@ -1,11 +1,10 @@
 //! Title and settings screens, including their touch-sized hit targets.
 
-use super::common::{draw_menu_button, BACKGROUND, MUTED, PANEL, TEXT};
-use super::types::{SettingsActions, TitleActions};
+use super::common::{draw_menu_button, MUTED, TEXT};
+use super::types::TitleActions;
 use crate::data::GameData;
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::draw_text_centered_in_box;
-use macroquad_toolkit::ui::draw_ui_text;
 
 fn draw_title_background(title_texture: Option<&Texture2D>, data: &GameData) {
     let width = screen_width();
@@ -162,100 +161,4 @@ pub fn draw_title_screen(
     draw_quiet_menu_button(actions.exit, data.text("menu_exit"));
 
     actions
-}
-
-fn draw_toggle(rect: Rect, enabled: bool, data: &GameData) {
-    let bg = if enabled {
-        Color::new(0.25, 0.58, 0.39, 1.0)
-    } else {
-        Color::new(0.25, 0.25, 0.27, 1.0)
-    };
-    let border = if enabled { LIME } else { MUTED };
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, bg);
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.5, border);
-
-    let knob_size = rect.h - 10.0;
-    let knob_x = if enabled {
-        rect.x + rect.w - knob_size - 5.0
-    } else {
-        rect.x + 5.0
-    };
-    draw_rectangle(
-        knob_x,
-        rect.y + 5.0,
-        knob_size,
-        knob_size,
-        Color::new(0.94, 0.93, 0.86, 1.0),
-    );
-
-    draw_text_centered_in_box(
-        if enabled {
-            data.text("toggle_on")
-        } else {
-            data.text("toggle_off")
-        },
-        rect.x,
-        rect.y,
-        rect.w,
-        rect.h,
-        16.0,
-        WHITE,
-    );
-}
-
-pub fn draw_settings_screen(
-    fullscreen_enabled: bool,
-    sound_enabled: bool,
-    data: &GameData,
-) -> SettingsActions {
-    let width = screen_width();
-    let height = screen_height();
-    clear_background(BACKGROUND);
-
-    draw_rectangle(0.0, 0.0, width, 96.0, Color::new(0.075, 0.065, 0.06, 1.0));
-    draw_rectangle(0.0, 95.0, width, 1.0, Color::new(0.80, 0.50, 0.25, 0.55));
-    draw_ui_text(data.text("menu_settings"), 32.0, 60.0, 36.0, TEXT);
-
-    let content_w = width.min(720.0);
-    let content_x = (width - content_w) * 0.5;
-    let row_surface = macroquad_toolkit::ui::SurfaceStyle::new(PANEL)
-        .with_border(1.0, Color::new(0.20, 0.20, 0.22, 1.0));
-
-    let row = Rect::new(content_x + 24.0, height * 0.32, content_w - 48.0, 78.0);
-    macroquad_toolkit::ui::draw_surface(row, &row_surface);
-    draw_ui_text(
-        data.text("settings_fullscreen"),
-        row.x + 24.0,
-        row.y + 48.0,
-        24.0,
-        TEXT,
-    );
-    let toggle = Rect::new(row.x + row.w - 142.0, row.y + 16.0, 112.0, 46.0);
-    draw_toggle(toggle, fullscreen_enabled, data);
-
-    let sound_row = Rect::new(row.x, row.y + row.h + 16.0, row.w, 78.0);
-    macroquad_toolkit::ui::draw_surface(sound_row, &row_surface);
-    draw_ui_text(
-        data.text("settings_sound"),
-        sound_row.x + 24.0,
-        sound_row.y + 48.0,
-        24.0,
-        TEXT,
-    );
-    let sound_toggle = Rect::new(
-        sound_row.x + sound_row.w - 142.0,
-        sound_row.y + 16.0,
-        112.0,
-        46.0,
-    );
-    draw_toggle(sound_toggle, sound_enabled, data);
-
-    let back = Rect::new(content_x + 24.0, height - 112.0, 180.0, 54.0);
-    draw_menu_button(back, data.text("menu_back"));
-
-    SettingsActions {
-        fullscreen_toggle: row,
-        sound_toggle: sound_row,
-        back,
-    }
 }

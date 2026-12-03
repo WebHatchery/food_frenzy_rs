@@ -30,10 +30,6 @@ pub struct UiActions {
     pub management_next: Option<Rect>,
     pub recipe_detail_close: Option<Rect>,
     pub recipe_detail_craft: Option<Rect>,
-    pub pause_resume: Option<Rect>,
-    pub pause_help: Option<Rect>,
-    pub pause_settings: Option<Rect>,
-    pub pause_title: Option<Rect>,
     pub help_close: Option<Rect>,
     pub history_close: Option<Rect>,
     pub prestige_previous: Option<Rect>,
@@ -53,7 +49,6 @@ pub enum OverlayKind {
     #[default]
     None,
     Management,
-    Pause,
     Help,
     History,
     Specialization,
@@ -101,46 +96,6 @@ impl TitleActions {
             Some(TitleAction::Settings)
         } else if was_clicked_rect(self.exit) {
             Some(TitleAction::Exit)
-        } else {
-            None
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SettingsAction {
-    ToggleFullscreen,
-    ToggleSound,
-    Back,
-}
-
-#[derive(Clone, Debug)]
-pub struct SettingsActions {
-    pub fullscreen_toggle: Rect,
-    pub sound_toggle: Rect,
-    pub back: Rect,
-}
-
-impl SettingsActions {
-    pub fn action_at(&self, point: Vec2) -> Option<SettingsAction> {
-        if self.fullscreen_toggle.contains(point) {
-            Some(SettingsAction::ToggleFullscreen)
-        } else if self.sound_toggle.contains(point) {
-            Some(SettingsAction::ToggleSound)
-        } else if self.back.contains(point) {
-            Some(SettingsAction::Back)
-        } else {
-            None
-        }
-    }
-
-    pub fn released_action(&self) -> Option<SettingsAction> {
-        if was_clicked_rect(self.fullscreen_toggle) {
-            Some(SettingsAction::ToggleFullscreen)
-        } else if was_clicked_rect(self.sound_toggle) {
-            Some(SettingsAction::ToggleSound)
-        } else if was_clicked_rect(self.back) {
-            Some(SettingsAction::Back)
         } else {
             None
         }

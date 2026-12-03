@@ -470,8 +470,6 @@ pub struct GameState {
     #[serde(skip)]
     pub specialization_page: usize,
     #[serde(skip)]
-    pub show_pause_menu: bool,
-    #[serde(skip)]
     pub show_help: bool,
     #[serde(skip)]
     pub show_history: bool,
@@ -597,7 +595,6 @@ impl GameState {
             prestige_page: 0,
             selected_prestige_perk: None,
             specialization_page: 0,
-            show_pause_menu: false,
             show_help: false,
             show_history: false,
             selected_guest_id: None,
