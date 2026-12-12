@@ -45,3 +45,50 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   - Title and paused gameplay route to the same toolkit Settings page. Audio and
     fullscreen controls are enabled. Captures preserve fullscreen Off; no
     preference, save, toggle, or persistence interaction was changed or tested.
+
+## UI Simplification
+
+Use Carriage Run’s Routes screen as a composition reference. Give the current
+choice room, show one selection in depth and leave the artwork exposed.
+On dense views aim to cut roughly half the default facts and seven in ten
+ornaments. Make lighter cuts on sparse views. Preserve the art, palette,
+type, atmosphere, focus cues, danger signals and control sizes.
+
+These are design findings from source and selected snapshots in
+`docs/verification/`. Treat fit and input risks as checks pending live
+reproduction. For each task compare before and after at desktop and minimum
+size, including the embedded browser canvas. Try long translated labels and
+enlarged text. Verify selection, disclosure, dismissal and recovery by touch
+without hover. Reflow before shrinking anything. Leave options alone.
+
+### P1
+
+- [ ] **Dining rush** (`src/ui/layout.rs`, `src/ui/dining.rs`, `src/ui/actors.rs`, `src/ui/guest_status.rs`, `src/ui/floaters.rs`).
+  The resource bar and guest tags compete with tables. Drop badge surrounds and
+  defer regular profiles and renown. Keep order, patience and payment at the
+  guest, clearing old floaters. Check simultaneous ready and departing guests.
+
+- [ ] **Kitchen, lounge and teaching** (`src/ui/kitchen.rs`, `src/ui/lounge.rs`, `src/ui/tutorial_panel.rs`).
+  The wide lesson covers service space. Replace it with a dismissible step by the
+  active station. Remove locked lounge plates and defer full instructions to Help.
+  Keep station load, ready dishes and timers legible. Check first service, unlock
+  and minimum rush.
+
+### P2
+
+- [ ] **House management** (`src/ui/management.rs`, `src/ui/specialization.rs`).
+  Replace repeated bordered client and upgrade rows with names and prices. Show
+  effects for one selection beside cash and purchase. Preserve Back to Service.
+  Test empty larder and unavailable specialization.
+
+- [ ] **Day close and prestige** (`src/ui/day_summary.rs`, `src/ui/prestige_modal.rs`).
+  Strip ledger dividers and defer routine transactions. Pair net earnings or reset
+  effects with advance and cancel where applicable. Check loss, eligibility and
+  dense summary.
+
+### P3
+
+- [ ] **Menu** (`src/ui/menu.rs`).
+  Keep the painted café and title dominant. Remove surplus backing around
+  secondary controls and defer instructions until Help. Verify first launch and
+  resume.
