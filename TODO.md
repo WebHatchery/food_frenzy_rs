@@ -30,7 +30,18 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 ## Desktop resolution
 
 - [ ] **P2 - Verify and fix the actual 1920x1080 client area.** Check the default
-  window with a fresh profile and no size overrides. The recorded client output is 1920x1061. Check window borders and work-area clamping.
-  Correct any mismatch while preserving saved choices and smaller viewports.
+  window with a fresh profile and no size overrides. A previous capture measured
+  1920x1061; the latest no-override capture measured 1904x1022 (2026-12-12).
+  Check window borders and work-area clamping. Correct any mismatch while
+  preserving saved choices and smaller viewports.
   Repeat the hidden capture for `settings` at 1920x1080, confirm the PNG
-  dimensions and check Settings, gameplay layout and pointer alignment.
+  dimensions, and check Settings, gameplay layout and pointer alignment.
+
+  - Verified 2026-12-12: `src/main.rs` requests 1920x1080 already. Hidden default
+    captures measured 1904x1022; fullscreen captures measured 1920x1080 and fit.
+    Do not force an oversized window or alter the desktop display.
+  - A 1280x720 capture fit visually, but the Settings PNG was 1264x681 while
+    gameplay was 1280x720; smaller-size pointer alignment remains unverified.
+  - Title and paused gameplay route to the same toolkit Settings page. Audio and
+    fullscreen controls are enabled. Captures preserve fullscreen Off; no
+    preference, save, toggle, or persistence interaction was changed or tested.
