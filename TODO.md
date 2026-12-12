@@ -26,3 +26,11 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 - [ ] **P2 — Verify minimum-canvas picking and dense catalogues.** Exercise 844x390 landscape,
   portrait recovery, enlarged text, and high-DPI/resize changes using browser automation. Keep all
   recipe, upgrade, clientele, and prestige pages reachable and replace only the affected captures.
+
+## Desktop resolution
+
+- [ ] **P2 - Verify and fix the actual 1920x1080 client area.** Check the default
+  window with a fresh profile and no size overrides. The recorded client output is 1920x1061. Check window borders and work-area clamping.
+  Correct any mismatch while preserving saved choices and smaller viewports.
+  Repeat the hidden capture for `settings` at 1920x1080, confirm the PNG
+  dimensions and check Settings, gameplay layout and pointer alignment.
